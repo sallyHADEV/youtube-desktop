@@ -21,7 +21,7 @@ const {
 const { createLogger, safeUrl } = require('./logger');
 const { applyDarkTitleBar } = require('./windows-titlebar');
 const { resolveGesture, THRESHOLD_PX } = require('./gesture');
-const { nextAngle, transformFor } = require('./rotation');
+const { nextAngle, displayedBox, transformFor } = require('./rotation');
 const windowState = require('./window-state');
 
 const SMOKE_TEST = process.argv.includes('--smoke-test');
@@ -129,7 +129,8 @@ function start() {
   ipcMain.handle('ytd:rotate', (_event, request) => {
     const current = Number(request?.current) || 0;
     const angle = request?.advance === true ? nextAngle(current) : current;
-    return { angle, transform: transformFor(angle, request?.box, request?.container) };
+    const box = displayedBox(request?.box, request?.intrinsic);
+    return { angle, transform: transformFor(angle, box, request?.container) };
   });
 
   // Right-drag gestures. The renderer reports the drag; the meaning is decided

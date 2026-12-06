@@ -52,6 +52,25 @@ function fitScale(angle, box, container) {
 }
 
 /**
+ * The part of the element the picture actually covers.
+ *
+ * With `object-fit: contain` the picture is letterboxed inside the element, and
+ * while the window-fill mode is on the element spans the whole window. Rotating
+ * by the element's size would then shrink the picture far below what fits.
+ *
+ * @param {{width: number, height: number}} box the element's layout size
+ * @param {{width: number, height: number}} intrinsic the video's own resolution
+ */
+function displayedBox(box, intrinsic) {
+  const values = [box?.width, box?.height, intrinsic?.width, intrinsic?.height].map(Number);
+  if (values.some((value) => !Number.isFinite(value) || value <= 0)) return box;
+
+  const [width, height, videoWidth, videoHeight] = values;
+  const scale = Math.min(width / videoWidth, height / videoHeight);
+  return { width: videoWidth * scale, height: videoHeight * scale };
+}
+
+/**
  * The CSS `transform` for a given angle, or an empty string at 0° so the
  * property can be cleared rather than set to a no-op.
  */
@@ -64,4 +83,4 @@ function transformFor(angle, box, container) {
   return `rotate(${degrees}deg) scale(${Number(scale.toFixed(3))})`;
 }
 
-module.exports = { nextAngle, fitScale, transformFor, QUARTER_TURN };
+module.exports = { nextAngle, fitScale, displayedBox, transformFor, QUARTER_TURN };

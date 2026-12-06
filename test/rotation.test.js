@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { nextAngle, fitScale, transformFor } = require('../src/main/rotation');
+const { nextAngle, fitScale, displayedBox, transformFor } = require('../src/main/rotation');
 
 test('R을 누를 때마다 90도씩 돌고 한 바퀴에 돌아온다', () => {
   assert.equal(nextAngle(0), 90);
@@ -68,6 +68,28 @@ test('세로 영상을 가로 플레이어에서 돌리면 플레이어를 채�
   assert.equal(scale, Math.min(1600 / 900, 900 / 300));
   assert.ok(box.height * scale <= container.width + 0.001);
   assert.ok(box.width * scale <= container.height + 0.001);
+});
+
+test('창 채우기 모드에서 돌린 가로 영상은 창 높이를 채운다', () => {
+  // Fill mode stretches the element over the whole 987×1080 window; the 16:9
+  // picture is letterboxed inside it. Rotated, the picture should reach the
+  // window's full height, not stay sized as if the whole element were picture.
+  const element = { width: 987, height: 1080 };
+  const container = { width: 987, height: 1080 };
+  const picture = displayedBox(element, { width: 1920, height: 1080 });
+  const scale = fitScale(90, picture, container);
+
+  const rotatedWidth = picture.height * scale;
+  const rotatedHeight = picture.width * scale;
+  assert.ok(Math.abs(rotatedHeight - container.height) < 0.001, `높이를 채워야 함 (${rotatedHeight})`);
+  assert.ok(rotatedWidth <= container.width + 0.001);
+  assert.ok(Math.abs(rotatedWidth / rotatedHeight - 1080 / 1920) < 0.001, '영상 비율 유지');
+});
+
+test('영상 해상도를 아직 모르면 요소 크기를 그대로 쓴다', () => {
+  const element = { width: 1280, height: 720 };
+  assert.deepEqual(displayedBox(element, { width: 0, height: 0 }), element);
+  assert.deepEqual(displayedBox(element, undefined), element);
 });
 
 test('측정값이 0이거나 이상하면 배율을 건드리지 않는다', () => {

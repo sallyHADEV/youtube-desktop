@@ -208,6 +208,7 @@ function measure(video) {
   const player = video.closest('#movie_player') ?? video.parentElement ?? video;
   return {
     box: { width: video.offsetWidth, height: video.offsetHeight },
+    intrinsic: { width: video.videoWidth, height: video.videoHeight },
     container: { width: player.clientWidth, height: player.clientHeight },
   };
 }
@@ -280,11 +281,12 @@ async function rotateNow(advance) {
     observePlayer(video);
   }
 
-  const { box, container } = measure(video);
+  const { box, intrinsic, container } = measure(video);
   const result = await ipcRenderer.invoke('ytd:rotate', {
     current: rotationAngle,
     advance: advance === true,
     box,
+    intrinsic,
     container,
   });
 
