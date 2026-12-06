@@ -421,10 +421,9 @@ addEventListener(
 // --------------------------------------------------- vertical video fill ---
 
 /**
- * A portrait video sits in a 16:9 player as a narrow strip. For those videos a
- * button appears next to the fullscreen button that lets the player take over
- * the whole window, so the video uses the window's full height without going
- * fullscreen. Esc, the button again, or leaving the video restores the page.
+ * A button next to the theater-mode button lets the player take over the whole
+ * window, so the video uses the window's full height without going fullscreen.
+ * Esc, the button again, or leaving the video restores the page.
  *
  * The video element is sized by stylesheet rules with `object-fit: contain`
  * rather than by the player. The player recalculates its own inline sizes
@@ -470,10 +469,6 @@ function fillStyleElement() {
 }
 
 const isFilled = () => document.documentElement.classList.contains(FILL_CLASS);
-
-function isVerticalVideo(video) {
-  return !!video && video.videoWidth > 0 && video.videoHeight > video.videoWidth;
-}
 
 /** Let the player lay its controls out again for the new size. */
 function relayoutPlayer() {
@@ -559,25 +554,25 @@ function updateFillButton() {
 }
 
 /**
- * Put the button in place, show it only for portrait videos, and undo the fill
+ * Put the button in place, show it only on watch pages, and undo the fill
  * when the video it was for is gone. Cheap enough to run on every check.
  */
 function syncFillButton() {
   if (window.top !== window.self) return;
   const player = document.querySelector('#movie_player');
+  const theaterButton = player?.querySelector('.ytp-right-controls .ytp-size-button');
   const fullscreenButton = player?.querySelector('.ytp-right-controls .ytp-fullscreen-button');
-  const video = findVideo();
-  const vertical = isVerticalVideo(video) && location.pathname === '/watch';
+  const available = !!findVideo() && location.pathname === '/watch';
 
-  if (!vertical && isFilled()) setFilled(false);
+  if (!available && isFilled()) setFilled(false);
   if (isFilled()) hideAroundPlayer();
-  if (!fullscreenButton) return;
+  if (!theaterButton && !fullscreenButton) return;
 
   let button = player.querySelector(`.${FILL_BUTTON_CLASS}`);
   if (!button) {
     button = document.createElement('button');
     button.className = `ytp-button ${FILL_BUTTON_CLASS}`;
-    button.appendChild(createFillIcon(fullscreenButton.querySelector('svg')));
+    button.appendChild(createFillIcon((theaterButton ?? fullscreenButton).querySelector('svg')));
     button.addEventListener('click', (event) => {
       if (!isRealInput(event)) return;
       event.preventDefault();
@@ -585,10 +580,12 @@ function syncFillButton() {
       setFilled(!isFilled());
     });
   }
-  if (button.nextElementSibling !== fullscreenButton) {
-    fullscreenButton.parentElement.insertBefore(button, fullscreenButton);
+  if (theaterButton) {
+    if (theaterButton.nextElementSibling !== button) theaterButton.after(button);
+  } else if (button.nextElementSibling !== fullscreenButton) {
+    fullscreenButton.before(button);
   }
-  button.style.display = vertical ? '' : 'none';
+  button.style.display = available ? '' : 'none';
   updateFillButton();
 }
 
